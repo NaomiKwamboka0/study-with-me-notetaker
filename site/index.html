@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Study Notes: notes from your classes, made on your own computer</title>
+  <meta name="description" content="A free notetaker for Mac, Windows and Chrome. It listens to a class, meeting or recorded video and writes study notes, flashcards and to-dos. Transcription and notes run on your own computer." />
+  <link rel="icon" href="icon.png" />
+  <style>
+    :root { --ink:#2d2440; --muted:#7d7294; --pink:#ff8fb8; --lilac:#b79cff; --mint:#6fd6b5; --line:#f0e6f3; font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at 10% 0%, #ffe3ee 0, transparent 40%), radial-gradient(circle at 90% 10%, #efe8ff 0, transparent 40%), #fff7fb; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 80px; }
+    header { display: flex; align-items: center; justify-content: space-between; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .logo img { width: 40px; height: 40px; }
+    header a { color: var(--muted); font-weight: 700; text-decoration: none; }
+    .hero { text-align: center; padding: 64px 0 36px; }
+    h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.08; margin: 0 auto 18px; max-width: 760px; letter-spacing: -1px; }
+    h1 span { background: linear-gradient(90deg, #ff6f9f, #9b7bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lead { font-size: 19px; line-height: 1.6; color: var(--muted); max-width: 640px; margin: 0 auto 30px; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 22px; border-radius: 16px; font-weight: 800; text-decoration: none; font-size: 16px; }
+    .btn.main { background: linear-gradient(135deg, var(--pink), #ff7aa8); color: #fff; box-shadow: 0 10px 24px rgba(255, 122, 168, .35); }
+    .btn.soft { background: #fff; color: #5b3fc4; border: 1.5px solid var(--line); }
+    .small { font-size: 13px; color: var(--muted); margin-top: 14px; }
+    .shot { margin: 40px auto 0; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(120, 80, 160, .18); border: 1px solid var(--line); max-width: 980px; }
+    .shot img { width: 100%; display: block; }
+    h2 { font-size: 28px; text-align: center; margin: 80px 0 28px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { background: #fff; border-radius: 20px; padding: 22px; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(120, 80, 160, .07); line-height: 1.55; }
+    .card b { display: block; font-size: 17px; margin-bottom: 6px; }
+    .card .n { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; margin-bottom: 12px; }
+    .downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .dl { background: #fff; border-radius: 20px; padding: 22px; border: 1px solid var(--line); text-align: center; }
+    .dl .os { font-size: 34px; }
+    .dl b { display: block; margin: 8px 0 4px; font-size: 17px; }
+    .dl p { color: var(--muted); font-size: 14px; margin: 0 0 16px; line-height: 1.5; }
+    code { background: #f4effa; padding: 2px 7px; border-radius: 7px; font-size: 14px; }
+    .setup { background: #fff; border-radius: 22px; padding: 26px 30px; border: 1px solid var(--line); line-height: 1.7; }
+    .setup ol { margin: 0; padding-left: 22px; }
+    footer { text-align: center; color: var(--muted); margin-top: 70px; font-size: 14px; }
+    footer a { color: #5b3fc4; }
+    @media (max-width: 800px) { .cards, .downloads { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo"><img src="icon.png" alt="" /> Study Notes</div>
+      <a href="https://github.com/NaomiKwamboka0/study-notes">GitHub</a>
+    </header>
+
+    <section class="hero">
+      <h1>Watch the class. <span>Get the notes.</span></h1>
+      <p class="lead">Study Notes listens to a lecture, a meeting or a recorded video and writes your notes while you pay attention. You get a summary, the points to remember, flashcards and a to-do list. Transcription and writing happen on your own computer.</p>
+      <div class="cta">
+        <a class="btn main" href="/app/">Open in Chrome</a>
+        <a class="btn soft" href="#download">Download for Mac or Windows</a>
+      </div>
+      <div class="small">Free and open source. No account, and your recordings are never uploaded.</div>
+      <div class="shot"><img src="notes.png" alt="A session page with a summary, points to remember and a to-do list" /></div>
+    </section>
+
+    <h2>How it works</h2>
+    <div class="cards">
+      <div class="card"><div class="n" style="background:#ffe3ee;color:#b0336a">1</div><b>Press start</b>Play your class or video and press start. Or drop in a recording you already have (mp3, mp4, m4a, wav).</div>
+      <div class="card"><div class="n" style="background:#efe8ff;color:#5b3fc4">2</div><b>Whisper listens</b>Every 30 seconds the speech becomes text, using OpenAI's open Whisper model running on your machine.</div>
+      <div class="card"><div class="n" style="background:#ddf7ee;color:#18866a">3</div><b>Notes appear</b>When you stop, a local model in Ollama turns the transcript into notes in plain, human words. Nothing is made up.</div>
+    </div>
+
+    <div class="shot" style="margin-top:40px"><img src="dashboard.png" alt="The dashboard with session cards, hours learned, flashcards and open to-dos" /></div>
+
+    <h2 id="download">Get it</h2>
+    <div class="downloads">
+      <div class="dl"><div class="os">🌐</div><b>Web version</b><p>Works in Chrome on any computer. Hears Chrome tabs, like your online course or Google Meet.</p><a class="btn main" href="/app/">Open in Chrome</a></div>
+      <div class="dl"><div class="os">🍎</div><b>Mac</b><p>Hears any app, including Zoom and Teams. macOS 13 or newer.</p><a class="btn soft" href="https://github.com/NaomiKwamboka0/study-notes/releases/latest/download/Study-Notes-mac-arm64.dmg">Apple Silicon (M1 and newer)</a><p style="margin-top:10px"><a href="https://github.com/NaomiKwamboka0/study-notes/releases/latest/download/Study-Notes-mac-x64.dmg">Intel Mac</a></p></div>
+      <div class="dl"><div class="os">🪟</div><b>Windows</b><p>Hears anything playing through your speakers or headphones. Windows 10 or 11.</p><a class="btn soft" href="https://github.com/NaomiKwamboka0/study-notes/releases/latest/download/Study-Notes-Windows-Setup.exe">Download for Windows</a></div>
+    </div>
+
+    <h2>One-time setup for the notes</h2>
+    <div class="setup">
+      <ol>
+        <li>Install <a href="https://ollama.com/download">Ollama</a> and open it.</li>
+        <li>In Terminal (Mac) or PowerShell (Windows), run <code>ollama pull llama3.2</code>. With 16 GB of memory, <code>qwen2.5:7b</code> writes better notes.</li>
+        <li>Web version only: let Ollama accept this site. Mac: <code>launchctl setenv OLLAMA_ORIGINS "https://YOUR-SITE.vercel.app"</code>. Windows: <code>setx OLLAMA_ORIGINS "https://YOUR-SITE.vercel.app"</code>. Then quit and reopen Ollama. The app's Settings page shows the exact line for your address.</li>
+      </ol>
+      <p style="margin-bottom:0;color:var(--muted)">The first transcription downloads the Whisper model (about 80 MB). After that, it works offline.</p>
+    </div>
+
+    <footer>Made by Naomi Kwamboka Onyancha in Nairobi · <a href="https://github.com/NaomiKwamboka0/study-notes">Source on GitHub</a></footer>
+  </div>
+  <script>
+    // Show the real address in the setup step.
+    document.querySelectorAll('code').forEach((c) => { c.textContent = c.textContent.replace('https://YOUR-SITE.vercel.app', location.origin); });
+  </script>
+</body>
+</html>

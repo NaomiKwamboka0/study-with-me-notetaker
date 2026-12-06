@@ -1,0 +1,77 @@
+{
+  "name": "study-notes",
+  "version": "0.1.0",
+  "description": "Local notetaker: listens to classes, meetings and recorded videos, transcribes with Whisper and writes study notes with Ollama. Everything runs on your computer.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "build:web": "node scripts/build-web.mjs"
+  },
+  "author": "Naomi Kwamboka Onyancha",
+  "license": "MIT",
+  "devDependencies": {
+    "electron-builder": "^26.18.0",
+    "electron": "^45.6.1"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  },
+  "productName": "Study Notes",
+  "build": {
+    "appId": "com.naomi.studynotes",
+    "productName": "Study Notes",
+    "files": [
+      "main.js",
+      "preload.js",
+      "notes.js",
+      "src/**",
+      "build/**",
+      "node_modules/**",
+      "!node_modules/onnxruntime-node/**",
+      "!node_modules/sharp/**",
+      "!node_modules/@img/**",
+      "!node_modules/onnxruntime-web/dist/*.map"
+    ],
+    "asar": true,
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Study Notes listens to your microphone only while you record a session.",
+        "NSAudioCaptureUsageDescription": "Study Notes listens to your computer sound only while you record a session.",
+        "NSScreenCaptureUsageDescription": "Study Notes needs this permission on macOS to hear your computer sound. Only the sound is kept, never the picture."
+      },
+      "artifactName": "Study-Notes-mac-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Study-Notes-Windows-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

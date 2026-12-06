@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' app:; script-src 'self' app: 'wasm-unsafe-eval' blob:; worker-src 'self' app: blob:; connect-src 'self' app: blob: data: https:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream:" />
+  <title>Study Notes</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="drag-bar"></div>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">✎</div>
+      <div>
+        <div class="brand-name">Study Notes</div>
+        <div class="brand-sub">runs on this computer</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn" data-view="dashboard"><span>🏡</span> Dashboard</button>
+      <button class="nav-btn" data-view="new"><span>🎧</span> New session</button>
+      <button class="nav-btn" data-view="settings"><span>⚙️</span> Settings</button>
+    </nav>
+    <div class="side-status">
+      <div class="pill" id="pill-whisper"><i></i><span>Whisper: idle</span></div>
+      <div class="pill" id="pill-ollama"><i></i><span>Ollama: checking</span></div>
+      <div class="pill hidden" id="pill-rec"><i class="rec"></i><span>Recording</span></div>
+    </div>
+  </aside>
+  <main id="main"></main>
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
