@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { writeNotes, listModels, checkOllama } = require('./notes');
+const { importBriefings } = require('./briefings');
 
 // System audio on macOS goes through ScreenCaptureKit. These flags turn on
 // loopback audio for screen share (macOS 13+). Windows supports loopback natively.
@@ -84,6 +85,7 @@ app.whenReady().then(() => {
   });
 
   fs.mkdirSync(sessionsDir(), { recursive: true });
+  importBriefings(path.join(__dirname, 'briefings'), sessionsDir());
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
@@ -136,5 +138,6 @@ ipcMain.handle('export:markdown', async (_e, { filename, content }) => {
 });
 ipcMain.handle('open:dataFolder', () => shell.openPath(dataDir()));
 ipcMain.handle('open:external', (_e, url) => {
-  if (/^https:\/\/(ollama\.com|github\.com)\//.test(url)) shell.openExternal(url);
+  // https only: the links come from the app itself or from briefings in the briefings folder.
+  if (/^https:\/\//.test(url)) shell.openExternal(url);
 });

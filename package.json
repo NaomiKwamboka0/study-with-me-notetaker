@@ -26,6 +26,8 @@
       "main.js",
       "preload.js",
       "notes.js",
+      "briefings.js",
+      "briefings/**",
       "src/**",
       "build/**",
       "node_modules/**",

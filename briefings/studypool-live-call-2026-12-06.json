@@ -1,0 +1,68 @@
+{
+  "id": "briefing-studypool-2026-12-06",
+  "title": "Studypool live call prep",
+  "createdAt": 1796575380000,
+  "duration": 0,
+  "transcript": [],
+  "todoDone": {},
+  "myNotes": "",
+  "status": "done",
+  "source": "briefing",
+  "notes": {
+    "title": "Studypool live call prep",
+    "subject": "Briefing",
+    "summary": "Tonight at 9:00 PM Nairobi time (10:00 AM PST) Studypool's CEO, Richard Werbe, is running a live Zoom call for people who have sold notes on their Notebank. It is a group call, not a one-to-one interview. They say they are hiring full-time and part-time experts, tutors and freelancers worldwide, and that they will explain the roles, the pay and how people get picked. I found no public job listings or pay figures for these roles, so the call is where I get the real numbers. I replied to confirm I will be there and put it on my calendar.",
+    "key_points": [
+      "The call is a group webinar. The email says Richard Werbe will walk through the roles, salary and income, and how to get selected. Everyone who joins also gets free access to their AI and agentic tools, selected or not.",
+      "Studypool is a real company. Richard Werbe is the co-founder and CEO, it started in 2014 in Mountain View, California, and it has raised about 2.08 million dollars in total. That is a small company, so I treat 'hiring worldwide' as their claim until I see it in writing.",
+      "BBB lists it as A+ and accredited since June 2024, with 48 complaints in three years. That page was a stored copy from November 2026.",
+      "Reviews are mixed. Indeed shows 4.5 out of 5 from 359 reviews, mostly praising flexible hours. Trustpilot is around 3.1 out of 5 from about 511 reviews, and many of the bad ones say people were not paid.",
+      "How money works for tutors today: a student's payment is held until they accept the answer, tutors need at least 50 dollars before they can withdraw, and the fee starts at 20 percent.",
+      "One Glassdoor reviewer says pay can be taken back a month after a student is unhappy. I should ask if that applies to any new role.",
+      "The email itself says AI has cut demand for tutoring and document sales. So this call is a move to something new, and the details are not public yet.",
+      "I do not pay for anything, share ID or bank details, or sign anything on the call. 'Very strong income' stays a claim until I have numbers in writing."
+    ],
+    "concepts": [
+      { "term": "Notebank", "meaning": "Studypool's library of notes and documents that users upload and sell. The email went to people who have sold there." },
+      { "term": "Commission", "meaning": "The cut Studypool keeps from each job. Their site says fees start at 20 percent, so I get the rest." },
+      { "term": "Payout threshold", "meaning": "The minimum I must have earned before I can withdraw. For tutors it is 50 dollars." },
+      { "term": "Escrow", "meaning": "The student's money is held by Studypool and only released to the tutor once the student accepts the work." },
+      { "term": "Refund dispute / clawback", "meaning": "When a student asks for money back after I was paid, and Studypool takes it back from my earnings. This is the most common complaint in the reviews." },
+      { "term": "Employee vs freelancer", "meaning": "An employee has a contract with fixed pay. A freelancer is paid per job and carries the risk. 'Roles' could be either, so I ask." },
+      { "term": "Agentic tools", "meaning": "AI tools that do steps on their own, like searching, writing and filing, instead of just answering one prompt. They say joiners get free access." }
+    ],
+    "examples": [
+      "A reviewer on Trustpilot says they answered over 25 questions across five months and were never paid. Another says payouts arrive through PayPal once the 50 dollar limit is reached. Both are single reviews, so I weigh them as stories, not proof."
+    ],
+    "flashcards": [
+      { "q": "Are these jobs employee roles or freelance contracts, and who pays me?", "a": "A good answer names the legal entity that pays, the contract type and who handles taxes. A vague 'you are part of the team' is not enough." },
+      { "q": "What is the pay structure?", "a": "I want a fixed rate, per task rate or commission written as a number, in writing, with a real range." },
+      { "q": "Can I be paid in Kenya, how and how often?", "a": "Ask which methods work for Kenya (PayPal, Wise, bank), the fees, and the payment schedule." },
+      { "q": "Can pay be reversed after I was paid?", "a": "I want to hear when a refund or dispute can take money back, and how long that window is." },
+      { "q": "How is selection done, and what happens to my notes and sales?", "a": "Ask for the steps, the timeline and whether my uploaded notes stay mine." },
+      { "q": "Which AI and agentic tools do I get, and are there any terms or fees?", "a": "Get the tool names, what 'free access' covers and for how long, and whether anything is charged later." }
+    ],
+    "to_do": [
+      "Join the Zoom call at 9:00 PM Nairobi time. The link is in the Studypool email and needs no account.",
+      "Write down every number they give: pay, who pays, how often, hours and the start date.",
+      "Ask the six flashcard questions, and ask for the role details in writing.",
+      "Do not pay anything, share ID or bank details, or sign anything on the call.",
+      "After the call, add what I learned in the My notes tab and decide if it is worth my time next to Rushlake and TriqFlow.",
+      "The TriqFlow weekly meeting starts at 10:00 PM, right after the call, so leave on time."
+    ],
+    "still_confused": [
+      "What the roles actually are and what they pay. Nothing public that I could find.",
+      "How long the call runs. The email gives no end time, I assumed one hour.",
+      "Whether 'free access to AI and agentic tools' comes with any conditions."
+    ],
+    "tags": ["studypool", "call prep", "side income", "briefing"],
+    "links": [
+      { "title": "Indeed reviews for Studypool", "url": "https://in.indeed.com/cmp/Studypool/reviews" },
+      { "title": "Trustpilot reviews for Studypool", "url": "https://www.trustpilot.com/review/studypool.com?page=7" },
+      { "title": "BBB profile", "url": "https://www.bbb.org/us/ca/mountain-view/profile/tutoring/studypool-1216-1075253" },
+      { "title": "Studypool review: fees and payouts", "url": "https://www.myengineeringbuddy.com/blog/studypool-reviews-alternatives-pricing-offerings/" },
+      { "title": "Emory alumni profile of Richard Werbe", "url": "https://together.emory.edu/alumni/awards/40-under-forty/richard-werbe-16c" },
+      { "title": "Glassdoor review about pay being taken back", "url": "https://www.glassdoor.com/Reviews/Employee-Review-Studypool-E1182383-RVW85625625.htm" }
+    ]
+  }
+}

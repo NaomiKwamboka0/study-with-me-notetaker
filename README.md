@@ -73,6 +73,12 @@ Long sessions are split into parts. The model pulls the facts out of each part f
 
 Your data lives in the app's data folder (Settings > Open my data folder).
 
+## Briefings
+
+A briefing is a ready-made note, like prep for a call or a topic I need to read up on. Drop a `.json` file in `briefings/` and the desktop app copies it into the sessions folder the next time it starts, so it shows up on the dashboard next to the recorded sessions. It uses the same note format as a recorded session (summary, things to remember, words and ideas, to do, flashcards) plus an optional `links` list that shows as "Sources". A briefing is copied once, so ticking off to-dos or typing in "My notes" is never overwritten. `node test/briefings.test.js` checks the files.
+
+The web version keeps sessions in the browser, so briefings only load in the desktop app for now.
+
 ## Ideas for later
 
 - Speaker labels

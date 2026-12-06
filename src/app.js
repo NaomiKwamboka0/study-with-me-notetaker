@@ -137,7 +137,7 @@ function sessionCard(s) {
   return `
     <div class="s-card" data-id="${esc(s.id)}">
       <div class="band" style="background:${c1}"></div>
-      <div class="subject" style="color:${c2}">${esc(n.subject || (s.source === 'file' ? 'recording' : 'live session'))}</div>
+      <div class="subject" style="color:${c2}">${esc(n.subject || (s.source === 'file' ? 'recording' : s.source === 'briefing' ? 'briefing' : 'live session'))}</div>
       <div class="title">${esc(n.title || s.title || 'Untitled session')}</div>
       <div class="snip">${esc(n.summary || status || 'No notes yet.')}</div>
       <div class="row">${(n.tags || []).slice(0, 3).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
@@ -415,6 +415,7 @@ async function renderSession(id) {
   if (tab === 'mine') body.innerHTML = `<div class="card"><h2>My own notes</h2><textarea id="mine" rows="18" placeholder="Anything you want to add in your own words. Saved as you type.">${esc(s.myNotes)}</textarea></div>`;
 
   $$('.tab').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; renderSession(id); }));
+  $$('a[data-ext]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); api.openExternal(a.href); }));
   $('#regen').onclick = () => makeNotes(id);
   $('#retry')?.addEventListener('click', () => makeNotes(id));
   $('#del').onclick = async () => {
@@ -470,7 +471,8 @@ function notesHtml(s, c1) {
         <div class="card summary" style="border-left:6px solid ${c1}">${esc(n.summary)}</div>
         <div class="card"><h2>Things to remember</h2>${list(n.key_points || [])}</div>
         ${n.concepts?.length ? `<div class="card"><h2>Words and ideas</h2><div class="grid concepts">${n.concepts.map((c) => `<div class="concept"><b>${esc(c.term)}</b>${esc(c.meaning)}</div>`).join('')}</div></div>` : ''}
-        ${n.examples?.length ? `<div class="card"><h2>Examples they used</h2>${list(n.examples)}</div>` : ''}
+        ${n.examples?.length ? `<div class="card"><h2>${s.source === 'briefing' ? 'Examples' : 'Examples they used'}</h2>${list(n.examples)}</div>` : ''}
+        ${n.links?.length ? `<div class="card"><h2>🔗 Sources</h2><ul class="points">${n.links.filter((l) => /^https:\/\//.test(l.url)).map((l) => `<li><span><a href="${esc(l.url)}" data-ext="1">${esc(l.title || l.url)}</a></span></li>`).join('')}</ul></div>` : ''}
       </div>
       <div class="grid">
         <div class="card side-card todo"><h2>✅ To do</h2>${n.to_do?.length ? n.to_do.map((t, i) => `<label><input type="checkbox" data-i="${i}" ${s.todoDone?.[i] ? 'checked' : ''}/><span class="${s.todoDone?.[i] ? 'done' : ''}">${esc(t)}</span></label>`).join('') : '<div class="hint">Nothing was assigned.</div>'}</div>
@@ -504,6 +506,7 @@ function toMarkdown(s) {
   if (n.to_do?.length) out.push('## To do', '', ...n.to_do.map((t, i) => `- [${s.todoDone?.[i] ? 'x' : ' '}] ${t}`), '');
   if (n.still_confused?.length) out.push('## Look up later', '', ...n.still_confused.map((p) => `- ${p}`), '');
   if (n.flashcards?.length) out.push('## Flashcards', '', ...n.flashcards.flatMap((c) => [`**Q:** ${c.q}`, `**A:** ${c.a}`, '']));
+  if (n.links?.length) out.push('## Sources', '', ...n.links.map((l) => `- [${l.title || l.url}](${l.url})`), '');
   if (s.myNotes) out.push('## My notes', '', s.myNotes, '');
   out.push('## Transcript', '', ...s.transcript.map((l) => `[${fmtTime(l.t)}] ${l.text}`));
   return out.join('\n');
