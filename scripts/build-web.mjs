@@ -14,7 +14,7 @@ mkdirSync(join(app, 'vendor', 'ort'), { recursive: true });
 cpSync(join(root, 'site'), out, { recursive: true });
 cpSync(join(root, 'build', 'icon.png'), join(out, 'icon.png'));
 
-for (const f of ['app.js', 'audio.js', 'pcm-worklet.js', 'styles.css', 'notes-core.js', 'web-api.js']) {
+for (const f of ['app.js', 'audio.js', 'calls.js', 'pcm-worklet.js', 'styles.css', 'notes-core.js', 'web-api.js']) {
   cpSync(join(root, 'src', f), join(app, f));
 }
 

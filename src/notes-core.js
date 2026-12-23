@@ -3,9 +3,12 @@
 // The writing rules follow Naomi's personal-humanizer guide so the notes read
 // like a person wrote them in class, not like a chatbot summary.
 
-const WRITING_RULES = `
+const STUDENT_VOICE = 'Write as a student taking her own notes in first person when it helps ("I need to remember...", "The lecturer said...").';
+const CALL_VOICE = 'Write as the person who was on the call, in first person ("I said I would...", "They asked for...").';
+
+const writingRules = (voice) => `
 How to write (follow every rule):
-- Write as a student taking her own notes in first person when it helps ("I need to remember...", "The lecturer said...").
+- ${voice}
 - Plain words, short direct sentences, mixed sentence lengths. Contractions are fine.
 - Be specific. Use the actual numbers, names, formulas, examples and terms from the transcript.
 - Never invent facts that are not in the transcript. If something was unclear, say it was unclear.
@@ -55,6 +58,39 @@ Turn this session into study notes. Return JSON with:
 - tags: 3 to 6 lowercase topic tags
 `;
 
+const strings = { type: 'array', items: { type: 'string' } };
+const CALL_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: { type: 'string' },
+    subject: { type: 'string' },
+    summary: { type: 'string' },
+    key_points: strings,
+    decisions: strings,
+    to_do: strings,
+    still_confused: strings,
+    tags: strings,
+  },
+  required: ['title', 'subject', 'summary', 'key_points', 'decisions', 'to_do', 'still_confused', 'tags'],
+};
+
+const CALL_TASK = `
+Summarise this phone or video call. Lines marked "Me" are what I said. Lines marked "Them" are everyone else on the call, who may be more than one person. Each line covers about 20 seconds, so lines with the same time overlapped. Return JSON with:
+- title: a short plain title for the call (max 8 words)
+- subject: what kind of call it was in 1 to 3 words
+- summary: 3 to 5 sentences on what the call was about and how it ended
+- key_points: 3 to 10 things that were said and matter, and who said them (me or them)
+- decisions: what we agreed on (empty if nothing was agreed)
+- to_do: what someone has to do next, starting with who (Me or Them, or their name if it was said), with the date if there was one (empty if none)
+- still_confused: questions left open or parts I could not hear well (empty if none)
+- tags: 2 to 5 lowercase topic tags
+`;
+
+const KINDS = {
+  study: { voice: STUDENT_VOICE, schema: SCHEMA, task: NOTES_TASK, role: 'You help a student write her study notes from a lecture, class or meeting transcript.' },
+  call: { voice: CALL_VOICE, schema: CALL_SCHEMA, task: CALL_TASK, role: 'You write a short, accurate summary of a call from its transcript.' },
+};
+
 async function chat({ url, model, messages, format, onToken }) {
   const res = await fetch(`${url}/api/chat`, {
     method: 'POST',
@@ -98,8 +134,9 @@ function splitText(text, size) {
   return parts;
 }
 
-async function writeNotes({ url, model, transcript, title, focus, onProgress }) {
-  const system = `You help a student write her study notes from a lecture, class or meeting transcript.\n${WRITING_RULES}`;
+async function writeNotes({ url, model, transcript, title, focus, kind, onProgress }) {
+  const { voice, schema, task, role } = KINDS[kind] || KINDS.study;
+  const system = `${role}\n${writingRules(voice)}`;
   let material = transcript;
 
   // Long sessions: first pull rough points from each part, then write notes from those.
@@ -112,7 +149,7 @@ async function writeNotes({ url, model, transcript, title, focus, onProgress }) 
         url, model,
         messages: [
           { role: 'system', content: system },
-          { role: 'user', content: `Part ${i + 1} of ${parts.length} of a transcript. List every fact, term, number, example, task and deadline in it as short plain lines. Keep the speaker's specifics.\n\n${parts[i]}` },
+          { role: 'user', content: `Part ${i + 1} of ${parts.length} of a transcript. List every fact, term, number, example, task and deadline in it as short plain lines. Keep the speaker's specifics${kind === 'call' ? ', and say whether it was Me or Them' : ''}.\n\n${parts[i]}` },
         ],
       });
       rough.push(`Part ${i + 1}:\n${text}`);
@@ -121,9 +158,9 @@ async function writeNotes({ url, model, transcript, title, focus, onProgress }) 
   }
 
   onProgress?.('Writing your notes');
-  const user = `${focus ? `What I care about most: ${focus}\n` : ''}${title ? `Session name I gave it: ${title}\n` : ''}${NOTES_TASK}\n\nTranscript${parts.length > 1 ? ' notes' : ''}:\n${material}`;
+  const user = `${focus ? `What I care about most: ${focus}\n` : ''}${title ? `Session name I gave it: ${title}\n` : ''}${task}\n\nTranscript${parts.length > 1 ? ' notes' : ''}:\n${material}`;
   const raw = await chat({
-    url, model, format: SCHEMA,
+    url, model, format: schema,
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     onToken: (n) => onProgress?.(`Writing your notes (${n} characters)`),
   });

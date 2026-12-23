@@ -101,6 +101,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .option { border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
 .option.live { background: linear-gradient(135deg, #ffe9f2, #f3ecff); }
 .option.file { background: linear-gradient(135deg, #e3f8f0, #e6f3ff); }
+.option.call { grid-column: 1 / -1; background: linear-gradient(135deg, #fff3d6, #ffe9f2); }
 .option h2 { font-size: 20px; margin: 0; }
 .toggle { display: flex; align-items: center; gap: 10px; background: #fff; padding: 12px 14px; border-radius: 14px; cursor: pointer; font-weight: 600; }
 .toggle input { width: 18px; height: 18px; accent-color: #ff6f9f; }
@@ -118,6 +119,8 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .transcript { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .line { display: grid; grid-template-columns: 56px 1fr; gap: 10px; line-height: 1.55; }
 .line .ts { font-size: 12px; font-weight: 700; color: var(--lilac); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.line .who { color: #1f6fb4; }
+.line .who.me { color: #b0336a; }
 .line mark { background: var(--sun-soft); }
 
 /* session view */

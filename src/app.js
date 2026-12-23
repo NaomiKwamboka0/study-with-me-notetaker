@@ -1,4 +1,5 @@
 import { Whisper, startLive, decodeFile, chunks, rms } from './audio.js';
+import { CALL_APPS, callTarget } from './calls.js';
 
 const api = window.api;
 const WEB = api.platform === 'web';
@@ -137,7 +138,7 @@ function sessionCard(s) {
   return `
     <div class="s-card" data-id="${esc(s.id)}">
       <div class="band" style="background:${c1}"></div>
-      <div class="subject" style="color:${c2}">${esc(n.subject || (s.source === 'file' ? 'recording' : s.source === 'briefing' ? 'briefing' : 'live session'))}</div>
+      <div class="subject" style="color:${c2}">${esc(n.subject || (s.source === 'file' ? 'recording' : s.source === 'briefing' ? 'briefing' : s.kind === 'call' ? 'call' : 'live session'))}</div>
       <div class="title">${esc(n.title || s.title || 'Untitled session')}</div>
       <div class="snip">${esc(n.summary || status || 'No notes yet.')}</div>
       <div class="row">${(n.tags || []).slice(0, 3).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
@@ -148,7 +149,7 @@ function sessionCard(s) {
 // ---------- new session ----------
 function renderNew() {
   main.innerHTML = `
-    <div class="page-head"><div><h1>New session</h1><div class="sub">Listen live while you study, or give me a recording.</div></div></div>
+    <div class="page-head"><div><h1>New session</h1><div class="sub">Listen live while you study, sit in on a call, or give me a recording.</div></div></div>
     <div class="card" style="margin-bottom:16px">
       <div class="two">
         <label class="field">Session name (optional)<input type="text" id="s-title" placeholder="e.g. Building with LLMs, unit 1" /></label>
@@ -177,7 +178,43 @@ function renderNew() {
           <div class="progress" style="margin-top:10px"><div id="fp-bar"></div></div>
         </div>
       </div>
+      <div class="option call">
+        <h2>📞 WhatsApp or Instagram call</h2>
+        <div class="hint">Join the call on this computer, then press start. I hear both sides, write down who said what (you or them), and give you a summary, decisions and to-dos when you stop.</div>
+        <div class="two">
+          <label class="field">Where is the call?<select id="call-app">${Object.entries(CALL_APPS).map(([id, a]) => `<option value="${id}">${a.name}</option>`).join('')}</select></label>
+          <label class="field">Call link (optional)<input type="text" id="call-link" placeholder="Paste the invite link if you have one" /></label>
+        </div>
+        <div class="row">
+          <button class="btn big" id="call-open"></button>
+          <button class="btn primary big" id="call-start">2. Start listening</button>
+        </div>
+        <div class="hint" id="call-hint"></div>
+        <div class="hint"><b>Tell the others you are taking notes before you start.</b> In many places you need their permission to record or transcribe a call. Wear headphones, or your microphone will also pick up their voices.</div>
+      </div>
     </div>`;
+
+  const callApp = $('#call-app');
+  const showCallApp = () => {
+    $('#call-open').textContent = `1. Open ${CALL_APPS[callApp.value].name}`;
+    $('#call-hint').textContent = !WEB
+      ? 'I cannot join by myself: WhatsApp and Instagram do not let other apps into a call. You join, I listen.'
+      : callApp.value === 'whatsapp'
+        ? 'This only works if the call runs in a Chrome tab. For calls in the WhatsApp app, use the desktop version of Study Notes.'
+        : 'Take the call in Chrome. When Chrome asks what to share, pick the call and turn on "Also share tab audio".';
+  };
+  callApp.onchange = showCallApp;
+  showCallApp();
+  $('#call-open').onclick = () => {
+    const target = callTarget(callApp.value, $('#call-link').value, WEB);
+    if (!target) return toast(`That does not look like a ${CALL_APPS[callApp.value].name} link.`);
+    api.openExternal(target);
+  };
+  $('#call-start').onclick = () => beginLive({
+    system: true, mic: true, kind: 'call',
+    title: $('#s-title').value || `${CALL_APPS[callApp.value].name} call, ${new Date().toLocaleString()}`,
+    focus: $('#s-focus').value,
+  });
 
   $('#start-live').onclick = () => beginLive({ system: $('#src-system').checked, mic: $('#src-mic').checked, title: $('#s-title').value, focus: $('#s-focus').value });
 
@@ -230,14 +267,16 @@ async function importFile(file) {
 }
 
 // ---------- live recording ----------
-async function beginLive({ system, mic, title, focus }) {
-  const s = blankSession({ title: title || `Session ${new Date().toLocaleString()}`, focus, source: 'live' });
+async function beginLive({ system, mic, title, focus, kind = 'study' }) {
+  const s = blankSession({ title: title || `Session ${new Date().toLocaleString()}`, focus, kind, source: 'live' });
+  const call = kind === 'call';
   try {
     whisper.warmUp().catch((e) => toast(`Whisper failed to load: ${e.message}`, 7000));
     const recorder = await startLive({
-      system, mic,
-      onLevel: (v) => { const m = $('#meter'); if (m) m.style.width = `${v * 100}%`; },
-      onChunk: (audio, start) => {
+      system, mic, separate: call,
+      ...(call ? { chunkSeconds: 20 } : {}), // shorter turns keep a conversation in order
+      onLevel: (v, who) => { const m = $(who === 'Me' ? '#meter-me' : '#meter'); if (m) m.style.width = `${v * 100}%`; },
+      onChunk: (audio, start, who) => {
         if (rms(audio) < 0.002) return;
         live && live.pending++;
         updateLiveStatus();
@@ -245,10 +284,11 @@ async function beginLive({ system, mic, title, focus }) {
           .then((t) => {
             const text = cleanText(t);
             if (!text) return;
-            s.transcript.push({ t: start, text });
+            const line = { t: start, text, ...(who ? { who } : {}) };
+            s.transcript.push(line);
             s.transcript.sort((a, b) => a.t - b.t);
             api.saveSession(s);
-            appendLine({ t: start, text });
+            appendLine(line);
           })
           .catch((e) => toast(`Transcription hiccup: ${e.message}`))
           .finally(() => { if (live) live.pending--; updateLiveStatus(); });
@@ -266,6 +306,7 @@ async function beginLive({ system, mic, title, focus }) {
   } catch (err) {
     console.error(err);
     if (err.message === 'NO_SYSTEM_AUDIO') return toast(NO_AUDIO_HELP, 9000);
+    if (err.message === 'NO_MIC') return toast('I could not use your microphone. Allow it for Study Notes in your system or browser privacy settings, then try again.', 9000);
     if (err.name === 'NotAllowedError') return toast('Sharing was cancelled, so there is nothing to listen to.', 6000);
     toast(err.message || String(err), 8000);
   }
@@ -275,21 +316,23 @@ const elapsed = () => live ? (Date.now() - live.startedAt - live.pausedFor - (li
 
 function renderLive() {
   const s = live.session;
+  const call = s.kind === 'call';
   main.innerHTML = `
-    <div class="page-head"><div><h1>${esc(s.title)}</h1><div class="sub">Listening. Keep your class or video playing.</div></div></div>
+    <div class="page-head"><div><h1>${esc(s.title)}</h1><div class="sub">${call ? 'Listening to both sides of your call.' : 'Listening. Keep your class or video playing.'}</div></div></div>
     <div class="live-wrap">
       <div class="card grid" style="gap:14px">
         <div class="timer" id="timer">${fmtTime(elapsed())}</div>
-        <div class="meter"><div id="meter"></div></div>
+        ${call ? '<div class="hint">Them</div>' : ''}<div class="meter"><div id="meter"></div></div>
+        ${call ? '<div class="hint">Me</div><div class="meter"><div id="meter-me"></div></div>' : ''}
         <div class="hint" id="live-status"></div>
         <div class="row">
           <button class="btn" id="pause">${live.recorder.paused ? '▶ Resume' : '❚❚ Pause'}</button>
-          <button class="btn primary" id="stop">■ Stop and write notes</button>
+          <button class="btn primary" id="stop">■ Stop and write ${call ? 'summary' : 'notes'}</button>
         </div>
       </div>
       <div class="card">
         <h2>Live transcript</h2>
-        <div class="transcript" id="live-lines">${s.transcript.map(lineHtml).join('') || '<div class="hint" id="live-empty">The first lines show up about 30 seconds after the sound starts.</div>'}</div>
+        <div class="transcript" id="live-lines">${s.transcript.map(lineHtml).join('') || `<div class="hint" id="live-empty">The first lines show up about ${call ? 20 : 30} seconds after the sound starts.</div>`}</div>
       </div>
     </div>`;
   $('#pause').onclick = () => {
@@ -307,7 +350,9 @@ function updateLiveStatus() {
   el.textContent = live.pending ? `Transcribing ${live.pending} chunk${live.pending > 1 ? 's' : ''}…` : 'Up to date.';
 }
 
-const lineHtml = (l) => `<div class="line"><div class="ts">${fmtTime(l.t)}</div><div>${esc(l.text)}</div></div>`;
+const tsHtml = (l) => `<div class="ts">${fmtTime(l.t)}${l.who ? `<br><span class="who ${l.who === 'Me' ? 'me' : ''}">${esc(l.who)}</span>` : ''}</div>`;
+const lineText = (l) => `[${fmtTime(l.t)}] ${l.who ? `${l.who}: ` : ''}${l.text}`;
+const lineHtml = (l) => `<div class="line">${tsHtml(l)}<div>${esc(l.text)}</div></div>`;
 function appendLine(l) {
   const box = $('#live-lines');
   if (!box) return;
@@ -359,8 +404,8 @@ async function makeNotes(id) {
   await api.saveSession(s);
   if (view === 'session') renderSession(id);
   try {
-    const text = s.transcript.map((l) => `[${fmtTime(l.t)}] ${l.text}`).join('\n');
-    const notes = await api.writeNotes({ transcript: text, title: s.title, focus: s.focus });
+    const text = s.transcript.map(lineText).join('\n');
+    const notes = await api.writeNotes({ transcript: text, title: s.title, focus: s.focus, kind: s.kind });
     const fresh = await api.getSession(id);
     fresh.notes = notes;
     fresh.todoDone = {};
@@ -404,7 +449,7 @@ async function renderSession(id) {
       </div>
     </div>
     <div class="tabs">
-      ${['notes', 'flashcards', 'transcript', 'mine'].map((t) => `<button class="tab ${tab === t ? 'on' : ''}" data-tab="${t}">${{ notes: '📝 Notes', flashcards: '🃏 Flashcards', transcript: '🗒️ Transcript', mine: '✏️ My notes' }[t]}</button>`).join('')}
+      ${['notes', 'flashcards', 'transcript', 'mine'].filter((t) => t !== 'flashcards' || s.kind !== 'call').map((t) => `<button class="tab ${tab === t ? 'on' : ''}" data-tab="${t}">${{ notes: s.kind === 'call' ? '📝 Summary' : '📝 Notes', flashcards: '🃏 Flashcards', transcript: '🗒️ Transcript', mine: '✏️ My notes' }[t]}</button>`).join('')}
     </div>
     <div id="tab-body"></div>`;
 
@@ -464,20 +509,22 @@ function notesHtml(s, c1) {
   if (!n) {
     return `<div class="card empty"><div class="big">🌱</div><p>${s.status === 'error' ? `The notes did not finish${s.error ? `: ${esc(s.error)}` : ''}.` : 'No notes yet.'}</p><button class="btn primary" id="retry">Write notes now</button></div>`;
   }
+  const call = s.kind === 'call';
   const list = (arr) => `<ul class="points">${arr.map((p) => `<li><span>${esc(p)}</span></li>`).join('')}</ul>`;
   return `
     <div class="grid notes-grid">
       <div class="grid">
         <div class="card summary" style="border-left:6px solid ${c1}">${esc(n.summary)}</div>
-        <div class="card"><h2>Things to remember</h2>${list(n.key_points || [])}</div>
+        <div class="card"><h2>${call ? 'What was said' : 'Things to remember'}</h2>${list(n.key_points || [])}</div>
+        ${n.decisions?.length ? `<div class="card"><h2>🤝 What we agreed</h2>${list(n.decisions)}</div>` : ''}
         ${n.concepts?.length ? `<div class="card"><h2>Words and ideas</h2><div class="grid concepts">${n.concepts.map((c) => `<div class="concept"><b>${esc(c.term)}</b>${esc(c.meaning)}</div>`).join('')}</div></div>` : ''}
         ${n.examples?.length ? `<div class="card"><h2>${s.source === 'briefing' ? 'Examples' : 'Examples they used'}</h2>${list(n.examples)}</div>` : ''}
         ${n.links?.length ? `<div class="card"><h2>🔗 Sources</h2><ul class="points">${n.links.filter((l) => /^https:\/\//.test(l.url)).map((l) => `<li><span><a href="${esc(l.url)}" data-ext="1">${esc(l.title || l.url)}</a></span></li>`).join('')}</ul></div>` : ''}
       </div>
       <div class="grid">
-        <div class="card side-card todo"><h2>✅ To do</h2>${n.to_do?.length ? n.to_do.map((t, i) => `<label><input type="checkbox" data-i="${i}" ${s.todoDone?.[i] ? 'checked' : ''}/><span class="${s.todoDone?.[i] ? 'done' : ''}">${esc(t)}</span></label>`).join('') : '<div class="hint">Nothing was assigned.</div>'}</div>
-        <div class="card side-card confused"><h2>🤔 Look up later</h2>${n.still_confused?.length ? list(n.still_confused) : '<div class="hint">Nothing flagged.</div>'}</div>
-        <div class="card side-card"><h2>🃏 Quick quiz</h2><div class="hint">${n.flashcards?.length || 0} flashcards ready in the Flashcards tab.</div></div>
+        <div class="card side-card todo"><h2>✅ To do</h2>${n.to_do?.length ? n.to_do.map((t, i) => `<label><input type="checkbox" data-i="${i}" ${s.todoDone?.[i] ? 'checked' : ''}/><span class="${s.todoDone?.[i] ? 'done' : ''}">${esc(t)}</span></label>`).join('') : `<div class="hint">${call ? 'Nobody took on a task.' : 'Nothing was assigned.'}</div>`}</div>
+        <div class="card side-card confused"><h2>🤔 ${call ? 'Still open' : 'Look up later'}</h2>${n.still_confused?.length ? list(n.still_confused) : '<div class="hint">Nothing flagged.</div>'}</div>
+        ${call ? '' : `<div class="card side-card"><h2>🃏 Quick quiz</h2><div class="hint">${n.flashcards?.length || 0} flashcards ready in the Flashcards tab.</div></div>`}
       </div>
     </div>`;
 }
@@ -492,7 +539,7 @@ function flashHtml(s) {
 function transcriptHtml(s) {
   if (!s.transcript.length) return `<div class="card empty"><div class="big">🔇</div><p>No speech was picked up.</p></div>`;
   return `<div class="card"><input type="search" id="t-search" placeholder="Find a word in the transcript" style="margin-bottom:14px" />
-    <div class="transcript" style="max-height:none">${s.transcript.map((l) => `<div class="line" data-text="${esc(l.text)}"><div class="ts">${fmtTime(l.t)}</div><div>${esc(l.text)}</div></div>`).join('')}</div></div>`;
+    <div class="transcript" style="max-height:none">${s.transcript.map((l) => `<div class="line" data-text="${esc(l.text)}">${tsHtml(l)}<div>${esc(l.text)}</div></div>`).join('')}</div></div>`;
 }
 
 function toMarkdown(s) {
@@ -500,15 +547,16 @@ function toMarkdown(s) {
   const out = [`# ${n.title || s.title}`, '', `${n.subject ? `${n.subject} · ` : ''}${fmtDate(s.createdAt)} · ${fmtTime(s.duration)}`, ''];
   if (n.tags?.length) out.push(n.tags.map((t) => `#${t.replace(/\s+/g, '-')}`).join(' '), '');
   if (n.summary) out.push('## Summary', '', n.summary, '');
-  if (n.key_points?.length) out.push('## Things to remember', '', ...n.key_points.map((p) => `- ${p}`), '');
+  if (n.key_points?.length) out.push(s.kind === 'call' ? '## What was said' : '## Things to remember', '', ...n.key_points.map((p) => `- ${p}`), '');
+  if (n.decisions?.length) out.push('## What we agreed', '', ...n.decisions.map((p) => `- ${p}`), '');
   if (n.concepts?.length) out.push('## Words and ideas', '', ...n.concepts.map((c) => `- **${c.term}**: ${c.meaning}`), '');
   if (n.examples?.length) out.push('## Examples', '', ...n.examples.map((p) => `- ${p}`), '');
   if (n.to_do?.length) out.push('## To do', '', ...n.to_do.map((t, i) => `- [${s.todoDone?.[i] ? 'x' : ' '}] ${t}`), '');
-  if (n.still_confused?.length) out.push('## Look up later', '', ...n.still_confused.map((p) => `- ${p}`), '');
+  if (n.still_confused?.length) out.push(s.kind === 'call' ? '## Still open' : '## Look up later', '', ...n.still_confused.map((p) => `- ${p}`), '');
   if (n.flashcards?.length) out.push('## Flashcards', '', ...n.flashcards.flatMap((c) => [`**Q:** ${c.q}`, `**A:** ${c.a}`, '']));
   if (n.links?.length) out.push('## Sources', '', ...n.links.map((l) => `- [${l.title || l.url}](${l.url})`), '');
   if (s.myNotes) out.push('## My notes', '', s.myNotes, '');
-  out.push('## Transcript', '', ...s.transcript.map((l) => `[${fmtTime(l.t)}] ${l.text}`));
+  out.push('## Transcript', '', ...s.transcript.map(lineText));
   return out.join('\n');
 }
 

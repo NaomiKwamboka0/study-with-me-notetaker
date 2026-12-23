@@ -48,8 +48,20 @@ The builds are not signed. On a Mac, right-click the app and choose Open the fir
 ## Using it
 
 - **Listen live**: tick "Computer sound" for videos and calls, and "My microphone" if you also want your own voice. Keep the class playing. Lines show up about 30 seconds after the sound starts.
+- **WhatsApp or Instagram call**: see below.
 - **Import a recording**: drop an mp3, m4a, wav, mp4, mov or webm file.
 - **Session page**: notes, flipping flashcards, a searchable transcript and a "My notes" tab for your own words. Export any session as Markdown (works with Obsidian and Notion).
+
+### WhatsApp and Instagram calls
+
+WhatsApp and Instagram don't let other apps or bots join a personal call, so you join and Study Notes listens on the same computer.
+
+1. Tell the others you're taking notes. In many places you need their permission to record or transcribe a call.
+2. New session > WhatsApp or Instagram call. Pick the app, paste the invite link if you have one, and click Open. Join the call as usual (Instagram calls run in the browser).
+3. Press Start listening. Your microphone is saved as "Me" and the computer sound as "Them". In a group call everyone else is "Them".
+4. Press Stop when the call ends. You get a summary, what was said, what you agreed, to-dos and open questions.
+
+Wear headphones, or your microphone also picks up the other side. On Windows, the call has to play through the default output device. Calls you take on your phone can't be heard. The web version only hears calls that run in a Chrome tab.
 
 ### Computer sound on a Mac
 
@@ -65,6 +77,7 @@ This needs macOS 13 or newer. If no computer sound comes through, two fallbacks 
 | Ollama prompt and writing rules for the notes | `notes.js` |
 | Audio capture and file decoding (16 kHz mono) | `src/audio.js`, `src/pcm-worklet.js` |
 | Whisper running in a background worker (transformers.js, GPU if available) | `src/whisper-worker.js` |
+| Call apps and call links | `src/calls.js` |
 | Dashboard, session pages, settings | `src/app.js`, `src/styles.css` |
 
 The notes prompt asks the model to write like a student taking her own notes: plain words, the speaker's real numbers and examples, no hype, no invented facts. A last pass swaps any em dashes and curly quotes the model adds.

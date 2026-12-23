@@ -54,42 +54,12 @@ export function rms(audio) {
   return Math.sqrt(sum / Math.max(1, audio.length));
 }
 
-// ---- Live capture ----
-// onChunk(audio, startSeconds) fires every 30 s of audio; onLevel(0..1) drives the meter.
-export async function startLive({ system, mic, onChunk, onLevel, onEnded }) {
-  const streams = [];
-  if (system) {
-    const display = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: { width: 320, height: 180, frameRate: 1 } });
-    display.getVideoTracks().forEach((t) => t.stop());
-    if (!display.getAudioTracks().length) {
-      display.getTracks().forEach((t) => t.stop());
-      throw new Error('NO_SYSTEM_AUDIO');
-    }
-    streams.push(display);
-  }
-  if (mic) {
-    streams.push(await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }));
-  }
-  if (!streams.length) throw new Error('Pick at least one sound source.');
-
-  const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
-  await ctx.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url));
-  const node = new AudioWorkletNode(ctx, 'pcm-collector');
-  for (const s of streams) {
-    ctx.createMediaStreamSource(s).connect(node);
-    s.getAudioTracks().forEach((t) => t.addEventListener('ended', () => onEnded?.()));
-  }
-  // The worklet must reach the destination to run; a muted gain keeps it silent.
-  const mute = ctx.createGain();
-  mute.gain.value = 0;
-  node.connect(mute).connect(ctx.destination);
-
-  let paused = false;
+// Groups incoming frames into chunks of a fixed length.
+function chunker(seconds, onChunk) {
+  const target = seconds * SAMPLE_RATE;
   let frames = [];
   let frameLen = 0;
   let emitted = 0; // seconds already sent
-  const target = CHUNK_SECONDS * SAMPLE_RATE;
-
   const flush = () => {
     if (!frameLen) return;
     const out = new Float32Array(frameLen);
@@ -101,22 +71,79 @@ export async function startLive({ system, mic, onChunk, onLevel, onEnded }) {
     emitted += out.length / SAMPLE_RATE;
     onChunk(out, start);
   };
-
-  node.port.onmessage = ({ data }) => {
-    if (paused) return;
-    frames.push(data);
-    frameLen += data.length;
-    onLevel?.(Math.min(1, rms(data) * 6));
-    if (frameLen >= target) flush();
+  return {
+    push(data) {
+      frames.push(data);
+      frameLen += data.length;
+      if (frameLen >= target) flush();
+    },
+    flush,
   };
+}
+
+// ---- Live capture ----
+// onChunk(audio, startSeconds, who) fires for every chunk; onLevel(0..1) drives the meter.
+// With separate: true (calls) the computer sound and the microphone are kept apart,
+// so who is 'Them' or 'Me'. Otherwise they are mixed and who is undefined.
+export async function startLive({ system, mic, separate = false, chunkSeconds = CHUNK_SECONDS, onChunk, onLevel, onEnded }) {
+  const sources = []; // { stream, who }
+  const release = () => sources.forEach(({ stream }) => stream.getTracks().forEach((t) => t.stop()));
+  let ctx;
+  try {
+    if (system) {
+      const display = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: { width: 320, height: 180, frameRate: 1 } });
+      sources.push({ stream: display, who: 'Them' });
+      display.getVideoTracks().forEach((t) => t.stop());
+      if (!display.getAudioTracks().length) throw new Error('NO_SYSTEM_AUDIO');
+    }
+    if (mic) {
+      try {
+        sources.push({ stream: await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }), who: 'Me' });
+      } catch (e) {
+        console.error('microphone failed', e);
+        throw new Error('NO_MIC');
+      }
+    }
+    if (!sources.length) throw new Error('Pick at least one sound source.');
+
+    ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
+    await ctx.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url));
+  } catch (e) {
+    release();
+    ctx?.close();
+    throw e;
+  }
+
+  // The worklets must reach the destination to run; a muted gain keeps them silent.
+  const mute = ctx.createGain();
+  mute.gain.value = 0;
+  mute.connect(ctx.destination);
+
+  let paused = false;
+  const groups = separate ? sources.map((s) => [s]) : [sources];
+  const collectors = groups.map((group) => {
+    const who = separate ? group[0].who : undefined;
+    const chunks = chunker(chunkSeconds, (audio, start) => onChunk(audio, start, who));
+    const node = new AudioWorkletNode(ctx, 'pcm-collector');
+    for (const { stream } of group) ctx.createMediaStreamSource(stream).connect(node);
+    node.connect(mute);
+    node.port.onmessage = ({ data }) => {
+      if (paused) return;
+      onLevel?.(Math.min(1, rms(data) * 6), who);
+      chunks.push(data);
+    };
+    return chunks;
+  });
+  sources.forEach(({ stream }) => stream.getAudioTracks().forEach((t) => t.addEventListener('ended', () => onEnded?.())));
 
   return {
     pause() { paused = true; },
     resume() { paused = false; },
     get paused() { return paused; },
     async stop() {
-      flush();
-      streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
+      paused = true;
+      collectors.forEach((c) => c.flush());
+      release();
       await ctx.close();
     },
   };
