@@ -115,7 +115,7 @@ ipcMain.handle('sessions:delete', (_e, id) => { fs.rmSync(path.join(sessionsDir(
 
 ipcMain.handle('ollama:check', () => checkOllama(getSettings().ollamaUrl));
 ipcMain.handle('ollama:models', () => listModels(getSettings().ollamaUrl));
-ipcMain.handle('ollama:notes', async (e, { transcript, title, focus }) => {
+ipcMain.handle('ollama:notes', async (e, { transcript, title, focus, kind }) => {
   const s = getSettings();
   return writeNotes({
     url: s.ollamaUrl,
@@ -123,6 +123,7 @@ ipcMain.handle('ollama:notes', async (e, { transcript, title, focus }) => {
     transcript,
     title,
     focus,
+    kind,
     onProgress: (msg) => e.sender.send('notes:progress', msg),
   });
 });
@@ -139,5 +140,7 @@ ipcMain.handle('export:markdown', async (_e, { filename, content }) => {
 ipcMain.handle('open:dataFolder', () => shell.openPath(dataDir()));
 ipcMain.handle('open:external', (_e, url) => {
   // https only: the links come from the app itself or from briefings in the briefings folder.
-  if (/^https:\/\//.test(url)) shell.openExternal(url);
+  // The one exception is the WhatsApp app itself.
+  if (url === 'whatsapp://') return shell.openExternal(url).catch(() => shell.openExternal('https://www.whatsapp.com/download'));
+  if (/^https:\/\//.test(url)) return shell.openExternal(url);
 });

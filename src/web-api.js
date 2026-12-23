@@ -53,9 +53,9 @@ window.api = {
   deleteSession: async (id) => { await tx('sessions', 'readwrite', (s) => s.delete(id)); return true; },
   checkOllama: async () => checkOllama((await getSettings()).ollamaUrl),
   listModels: async () => listModels((await getSettings()).ollamaUrl),
-  async writeNotes({ transcript, title, focus }) {
+  async writeNotes({ transcript, title, focus, kind }) {
     const s = await getSettings();
-    return writeNotes({ url: s.ollamaUrl, model: s.ollamaModel, transcript, title, focus, onProgress: (m) => progressListeners.forEach((fn) => fn(m)) });
+    return writeNotes({ url: s.ollamaUrl, model: s.ollamaModel, transcript, title, focus, kind, onProgress: (m) => progressListeners.forEach((fn) => fn(m)) });
   },
   onNotesProgress: (fn) => progressListeners.push(fn),
   async exportMarkdown(filename, content) {
